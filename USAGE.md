@@ -15,10 +15,10 @@ The package is distributed with the following builds available:
 Place this `<script>` tag with a small amount of inline JS before any `<link>` tags in your HTML:
 
 ```html
-<script>window.addEventListener('error', (event) => { if (event?.target?.tagName === 'LINK') { window.linkTagError = true } }, true)</script>
+<script>window.addEventListener('error', (event) => { if (event?.target?.tagName === 'LINK' && event.target.relList.contains('stylesheet')) { window.linkTagError = true } }, true)</script>
 ```
 
-That will make it possible for this library to listen for any CSS files that fail to load.
+That will make it possible for this library to know about any CSS files that fail to load. It only looks at stylesheets, so a failed `<link rel="preload">`, icon, or other non-stylesheet `<link>` tag will not be mistaken for broken CSS.
 
 It's important for that script to be inlined *before* any `<link>` tags so that if any `<link>` tag fails to load, this module will be made aware of that even if this module is initialized after the CSS files are loaded or fail to load.
 
@@ -31,9 +31,13 @@ require('check-if-css-is-disabled')()
 
 By default, this module will take the following actions in response to CSS being disabled or any `<link>` tag failing to load:
 
-- If CSS is disabled at the browser level, this module will throw a JS error to prevent any further JS from executing.
-- If a CSS file fails to load at any time during your application's execution, this module will remove all `<link>` tags and `<style>` tags from the DOM and emit the `cssDisabled` event so that you can undo any DOM manipulations and then stop any further JS from executing yourself.
-  - You can exempt certain `<link>` or `<style>` tags from being removed by supplying a list of IDs to `params`, e.g. `{ exemptedIds: ['someTagToKeepById', 'someOtherTagToKeepById', 'etc'] }` where an example tag to not remove would be `<style id="someTagToKeep">...</style>`.
+- If CSS is disabled at the browser level, this module will emit the `cssDisabled` event and then throw a JS error to prevent any further JS from executing.
+- If a CSS file fails to load at any time during your application's execution, this module will remove all `<link>` tags and `<style>` tags from the DOM and emit the `cssDisabled` event so that you can undo any DOM manipulations and then stop any further JS from executing yourself. This covers stylesheets anywhere in the document, including ones added to the `<body>` or inserted later by your own JS.
+  - You can exempt certain `<link>` or `<style>` tags from being removed by supplying a list of IDs to `params`, e.g. `{ exemptedIds: ['someTagToKeep', 'someOtherTagToKeep', 'etc'] }` where an example tag to not remove would be `<style id="someTagToKeep">...</style>`.
+
+The `cssDisabled` event is emitted at most once per call to this module, even if several stylesheets fail. Calling the module again replaces the previous call's listener, so it will not emit duplicate events.
+
+The module should be called once the document has finished parsing, e.g. from a deferred script or a module script. It can also be called from a script in the `<head>` before the `<body>` exists, except with the `snapshot` flag described below, which throws an error in that case because there is no markup to capture yet.
 
 To listen for the `cssDisabled` event, do this:
 
@@ -49,7 +53,7 @@ You can prevent any of the above actions from being taken by supplying a `justCh
 
 ```javascript
 const checkIfCssIsDisabled = require('check-if-css-is-disabled')
-const cssIsDisabled = checkIfCssIsDisabled({ justCheck: true }) // the constructor will return `true` if CSS is disabled and `false` if it is not; all params are optional
+const cssIsDisabled = checkIfCssIsDisabled({ justCheck: true }) // returns `true` if CSS is disabled or a stylesheet failed to load and `false` otherwise; all params are optional
 if (cssIsDisabled) {
   // do things if CSS is disabled
 }
@@ -84,6 +88,6 @@ Restoring replaces the `<body>`, and event listeners bound to the elements insid
 
 - **Custom elements re-run.** Restoring inserts fresh copies of your custom elements, so their constructors and `connectedCallback` run again and they re-enhance themselves. If your page uses web components, deactivate or unregister them in your listener before restoring, otherwise you will get an enhanced DOM back instead of the original markup.
 - **`window` and `document` listeners survive.** They are not inside `<body>`, so restoring cannot remove them. Remove any you added yourself.
-- **Form state resets.** Values typed by the user, checked boxes, and selected options all go back to how the page was served. Take care to avoid not destroying user input.
+- **Form state resets.** Values typed by the user, checked boxes, and selected options all go back to how the page was served. Take care not to destroy user input.
 - **Timers, observers, and in-flight requests keep running.** `setInterval`, `requestAnimationFrame` loops, `MutationObserver`, `IntersectionObserver`, and pending `fetch` calls are unaffected. Clear them yourself.
 - **Frameworks will not notice.** A framework that rendered into the page still holds references to the nodes that were just replaced. Its listeners are gone but its internal state is not, so it may log errors if something later tries to update. Tear the framework down before restoring.
