@@ -8,7 +8,7 @@
       "url": "https://github.com/rooseveltframework/check-if-CSS-is-disabled/graphs/contributors"
     }
   ],
-  "version": "2.1.0",
+  "version": "2.1.1",
   "files": [
     "dist",
     "*.md"
@@ -20,19 +20,21 @@
     },
     "./min": {
       "default": "./dist/check-if-css-is-disabled.min.mjs"
-    }
+    },
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
   },
   "homepage": "https://rooseveltframework.org/docs/check-if-CSS-is-disabled/latest",
   "license": "CC-BY-4.0",
-  "main": "check-if-css-is-disabled.js.js",
+  "main": "./dist/check-if-css-is-disabled.cjs",
   "devDependencies": {
     "@jsdevtools/coverage-istanbul-loader": "3.0.5",
-    "@playwright/test": "1.63.0",
-    "express": "5.2.1",
+    "@playwright/test": "1.65.1",
+    "express": "5.3.0",
     "nyc": "18.0.0",
     "standard": "17.1.2",
     "terser-webpack-plugin": "5.6.1",
-    "webpack-cli": "7.2.3"
+    "webpack-cli": "7.3.1"
   },
   "scripts": {
     "build": "webpack",
@@ -48,7 +50,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git://github.com/rooseveltframework/check-if-CSS-is-disabled.git"
+    "url": "git+https://github.com/rooseveltframework/check-if-CSS-is-disabled.git"
   },
   "keywords": [
     "CSS",

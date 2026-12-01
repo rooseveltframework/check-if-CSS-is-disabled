@@ -1,3 +1,14 @@
+## 2.1.1
+
+- Fixed a bug that would cause the module to report CSS as disabled on pages with a Content-Security-Policy that forbids inline styles but allows stylesheets, such as `style-src 'self'`.
+- Fixed a bug in the inline script in the usage docs that would treat any `<link>` tag failing to load as broken CSS, such as a failed `<link rel="preload">`, which would cause the module to remove all CSS from the page. Update the inline script in your HTML to the new version in the usage docs.
+- Fixed a bug that would prevent the module from detecting stylesheets that fail to load after being added to the `<body>` or nested inside markup inserted into the page.
+- Fixed a bug that would prevent the `cssDisabled` event from being emitted when CSS is disabled at the browser level and the `justCheck` flag is not set.
+- Fixed a bug that would cause the `cssDisabled` event to be emitted multiple times when the module is called more than once or when several stylesheets fail to load. It is now emitted at most once per call.
+- Fixed a bug that would cause the module to crash if called before the `<body>` element exists. Supplying the `snapshot` flag in that case now throws a descriptive error instead.
+- Fixed the `main` field in `package.json`, and exposed the files in `dist` and `package.json` through the `exports` map.
+- Updated dependencies.
+
 ## 2.1.0
 
 - Added an opt-in feature to reset the page back to the markup the server originally sent when CSS fails. Supply a `snapshot` flag to `params` to capture the markup, then call `restoreInitialMarkup()` from the `detail` of the `cssDisabled` event to put it back. See the usage docs for the list of things this does not undo.

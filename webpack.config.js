@@ -8,16 +8,14 @@ const __dirname = path.dirname(__filename)
 export default [
   // esm
   {
-    name: 'main',
+    name: 'esm',
     entry: './check-if-css-is-disabled.js',
     output: {
       path: path.join(__dirname, 'dist'),
       filename: 'check-if-css-is-disabled.mjs',
       library: {
         type: 'module'
-      },
-      globalObject: 'this',
-      umdNamedDefine: true
+      }
     },
     experiments: {
       outputModule: true
@@ -46,7 +44,7 @@ export default [
 
   // commonjs
   {
-    name: 'main',
+    name: 'cjs',
     entry: './check-if-css-is-disabled.js',
     output: {
       path: path.join(__dirname, 'dist'),
@@ -80,7 +78,7 @@ export default [
 
   // standalone (directly includable in a <script> tag)
   {
-    name: 'main',
+    name: 'standalone',
     entry: './check-if-css-is-disabled.js',
     output: {
       path: path.join(__dirname, 'dist'),
@@ -125,7 +123,7 @@ export default [
 
   // esm minified
   {
-    name: 'main',
+    name: 'esm-min',
     entry: './check-if-css-is-disabled.js',
     output: {
       path: path.join(__dirname, 'dist'),
@@ -161,7 +159,7 @@ export default [
 
   // standalone (directly includable in a <script> tag) minified
   {
-    name: 'main',
+    name: 'standalone-min',
     entry: './check-if-css-is-disabled.js',
     output: {
       path: path.join(__dirname, 'dist'),

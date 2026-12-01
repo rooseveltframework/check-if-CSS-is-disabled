@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>check-if-css-is-disabled test page: module called before the body exists</title>
+  <link rel="stylesheet" href="test.css">
+  <script src="../dist/check-if-css-is-disabled.js"></script>
+  <script>
+    try { window.result = window.checkIfCssIsDisabled({ justCheck: true }) } catch (e) { window.result = e.message }
+    try { window.checkIfCssIsDisabled({ justCheck: true, snapshot: true }) } catch (e) { window.snapshotError = e.message }
+  </script>
+</head>
+<body>
+  <p>hello</p>
+</body>
+</html>
