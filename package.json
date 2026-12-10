@@ -1,6 +1,7 @@
 {
   "name": "check-if-css-is-disabled",
   "description": "☂️ Frontend JavaScript module that can determine if CSS is disabled or if it failed to load, then take action to stop JS enhancements from applying if the CSS isn't working first.",
+  "version": "2.1.1",
   "author": "Roosevelt Framework Team <rooseveltframework@gmail.com>",
   "contributors": [
     {
@@ -8,11 +9,25 @@
       "url": "https://github.com/rooseveltframework/check-if-CSS-is-disabled/graphs/contributors"
     }
   ],
-  "version": "2.1.1",
-  "files": [
-    "dist",
-    "*.md"
+  "license": "CC-BY-4.0",
+  "homepage": "https://rooseveltframework.org/docs/check-if-CSS-is-disabled/latest",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rooseveltframework/check-if-CSS-is-disabled.git"
+  },
+  "funding": "https://www.paypal.com/donate/?hosted_button_id=2L2X8GRXZCGJ6",
+  "keywords": [
+    "CSS",
+    "disabled",
+    "progressive enhancement",
+    "PE",
+    "stylesheet",
+    "css failed to load",
+    "frontend",
+    "resilience",
+    "roosevelt"
   ],
+  "main": "./dist/check-if-css-is-disabled.cjs",
   "exports": {
     ".": {
       "import": "./dist/check-if-css-is-disabled.mjs",
@@ -24,17 +39,23 @@
     "./dist/*": "./dist/*",
     "./package.json": "./package.json"
   },
-  "homepage": "https://rooseveltframework.org/docs/check-if-CSS-is-disabled/latest",
-  "license": "CC-BY-4.0",
-  "main": "./dist/check-if-css-is-disabled.cjs",
+  "files": [
+    "dist",
+    "*.md"
+  ],
   "devDependencies": {
     "@jsdevtools/coverage-istanbul-loader": "3.0.5",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "express": "5.3.0",
     "nyc": "18.0.0",
     "standard": "17.1.2",
     "terser-webpack-plugin": "5.6.1",
-    "webpack-cli": "7.3.1"
+    "webpack-cli": "7.3.3"
+  },
+  "standard": {
+    "ignore": [
+      "dist/"
+    ]
   },
   "scripts": {
     "build": "webpack",
@@ -42,21 +63,5 @@
     "lint-fix": "standard --fix",
     "test": "npm run build && playwright test",
     "coverage": "npm run build -- --env coverage && nyc playwright test && npm run build"
-  },
-  "standard": {
-    "ignore": [
-      "dist/"
-    ]
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/rooseveltframework/check-if-CSS-is-disabled.git"
-  },
-  "keywords": [
-    "CSS",
-    "disabled",
-    "progressive enhancement",
-    "PE"
-  ],
-  "funding": "https://www.paypal.com/donate/?hosted_button_id=2L2X8GRXZCGJ6"
+  }
 }
