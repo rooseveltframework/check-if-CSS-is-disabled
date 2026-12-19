@@ -1,3 +1,14 @@
+## 2.1.2
+
+- Fixed a bug that would prevent the module from detecting stylesheets that fail to load when their `rel` attribute is not all lowercase, such as `<link rel="StyleSheet">`. Update the inline script in your HTML to the new version in the usage docs.
+- Fixed a bug that would treat an alternate stylesheet failing to load as broken CSS, such as a failed `<link rel="alternate stylesheet">`, which would cause the module to remove all CSS from the page even though the page does not use alternate stylesheets unless the user picks one. The new inline script in the usage docs ignores them too.
+- Fixed a bug that would cause `restoreInitialMarkup()` to put back the `<link>` and `<style>` tags in the `<body>` that the module had removed after a stylesheet failed to load.
+- Fixed a bug that would cause a later call to the module with only the `justCheck` flag to undo the setup of an earlier call, dropping its snapshot and turning off the removal of CSS.
+- Fixed the error thrown when a stylesheet failed to load before the module was called.
+- Fixed a bug that would cause the module to report CSS as disabled when the page's own CSS forces `position: static !important` on `<div>` elements.
+- Fixed `require('check-if-css-is-disabled/min')`, which returned an object instead of the function.
+- Updated dependencies.
+
 ## 2.1.1
 
 - Fixed a bug that would cause the module to report CSS as disabled on pages with a Content-Security-Policy that forbids inline styles but allows stylesheets, such as `style-src 'self'`.

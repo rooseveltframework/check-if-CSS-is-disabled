@@ -1,7 +1,7 @@
 {
   "name": "check-if-css-is-disabled",
   "description": "☂️ Frontend JavaScript module that can determine if CSS is disabled or if it failed to load, then take action to stop JS enhancements from applying if the CSS isn't working first.",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "author": "Roosevelt Framework Team <rooseveltframework@gmail.com>",
   "contributors": [
     {
@@ -34,6 +34,7 @@
       "require": "./dist/check-if-css-is-disabled.cjs"
     },
     "./min": {
+      "require": "./dist/check-if-css-is-disabled.min.js",
       "default": "./dist/check-if-css-is-disabled.min.mjs"
     },
     "./dist/*": "./dist/*",
@@ -45,11 +46,12 @@
   ],
   "devDependencies": {
     "@jsdevtools/coverage-istanbul-loader": "3.0.5",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.1",
     "express": "5.3.0",
     "nyc": "18.0.0",
     "standard": "17.1.2",
     "terser-webpack-plugin": "5.6.1",
+    "webpack": "5.114.1",
     "webpack-cli": "7.3.3"
   },
   "standard": {
@@ -59,9 +61,10 @@
   },
   "scripts": {
     "build": "webpack",
+    "prepack": "npm run build",
     "lint": "standard",
     "lint-fix": "standard --fix",
-    "test": "npm run build && playwright test",
+    "test": "npm run build && node --test test/exports.mjs && playwright test",
     "coverage": "npm run build -- --env coverage && nyc playwright test && npm run build"
   }
 }

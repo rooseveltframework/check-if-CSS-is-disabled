@@ -7,12 +7,13 @@ let server
 const cssDisabledMessage = 'CSS is disabled. It is unsafe to execute any further JavaScript if the CSS has not loaded properly.'
 const stylesheetFailedMessage = 'At least one stylesheet failed to load. It is unsafe to execute any further JavaScript if the CSS has not loaded properly.'
 
-// runs in the page: adds a stylesheet that fails to load to the given parent and resolves once the browser has finished dispatching its error event; the capture-phase listeners on document run before the <link> tag's own listener, so anything they do has happened by then
-const addFailingStylesheet = (parent = document.head, href = 'nonexistent.css') => {
+// runs in the page: adds a stylesheet that fails to load to the given parent and resolves once the browser has finished dispatching its error event; the capture-phase listeners on document run before the <link> tag's own listener, so anything they do has happened by then; attributes are set on the <link> tag last, so they can replace its rel
+const addFailingStylesheet = (parent = document.head, href = 'nonexistent.css', attributes = {}) => {
   return new Promise((resolve) => {
     const link = document.createElement('link')
     link.rel = 'stylesheet'
     link.href = href
+    for (const [name, value] of Object.entries(attributes)) link.setAttribute(name, value)
     link.addEventListener('error', () => resolve(), { once: true })
     parent.appendChild(link)
   })
@@ -87,7 +88,7 @@ test.describe('check-if-css-is-disabled', () => {
 
   test('should detect <link> tag didn\'t load css and stop execution of the JS', async ({ page }) => {
     await page.goto('/test/linkTagDoesNotLoad.html')
-    await expect(page.evaluate(() => window.checkIfCssIsDisabled())).rejects.toThrow(cssDisabledMessage)
+    await expect(page.evaluate(() => window.checkIfCssIsDisabled())).rejects.toThrow(stylesheetFailedMessage) // the error names the actual problem, like the event does
   })
 
   test('should detect <link> tag didn\'t load css and listen for cssDisabled event', async ({ page }) => {
@@ -177,6 +178,18 @@ test.describe('check-if-css-is-disabled', () => {
     expect(result.eventFired).toBe(false)
   })
 
+  test('should not report CSS as disabled when the page\'s own CSS forces position: static on <div> elements', async ({ page }) => {
+    await page.goto('/test/linkTagLoads.html')
+    const result = await page.evaluate(() => {
+      document.head.insertAdjacentHTML('beforeend', '<style>body > div { position: static !important }</style>') // matches the element the module tests with
+      let eventFired = false
+      window.addEventListener('cssDisabled', () => { eventFired = true })
+      return { cssIsDisabled: window.checkIfCssIsDisabled({ justCheck: true }), eventFired }
+    })
+    expect(result.cssIsDisabled).toBe(false)
+    expect(result.eventFired).toBe(false)
+  })
+
   test('should ignore <link> tags that are not stylesheets failing to load', async ({ page }) => {
     await page.goto('/test/preloadFails.html') // the failed preload has fired its error event by the time the page has loaded
     const result = await page.evaluate(async () => {
@@ -197,6 +210,62 @@ test.describe('check-if-css-is-disabled', () => {
     expect(result.eventFired).toBe(false)
     expect(result.linkTagError).toBe(false)
     expect(result.stylesheetKept).toBe(true)
+  })
+
+  // link types are case-insensitive in HTML, so browsers load rel="StyleSheet" as a stylesheet
+  test('should detect a stylesheet whose rel is not lowercase failing to load before the module is called', async ({ page }) => {
+    await page.goto('/test/linkTagLoads.html')
+    const result = await page.evaluate(async (addFailing) => {
+      await eval(addFailing)(document.head, 'nonexistent.css', { rel: 'StyleSheet' }) // eslint-disable-line no-eval
+      let eventData
+      window.addEventListener('cssDisabled', (event) => {
+        eventData = event.detail.message
+      })
+      const cssIsDisabled = window.checkIfCssIsDisabled({ justCheck: true }) // learns about the failure from the inline script
+      return { cssIsDisabled, eventData }
+    }, addFailingStylesheet.toString())
+    expect(result.cssIsDisabled).toBe(true)
+    expect(result.eventData).toBe(stylesheetFailedMessage)
+  })
+
+  test('should detect a stylesheet whose rel is not lowercase failing to load after the module is called', async ({ page }) => {
+    await page.goto('/test/linkTagLoads.html')
+    const result = await page.evaluate(async (addFailing) => {
+      let eventData
+      window.addEventListener('cssDisabled', (event) => {
+        eventData = event.detail.message
+      })
+      const cssIsDisabled = window.checkIfCssIsDisabled()
+      await eval(addFailing)(document.head, 'nonexistent.css', { rel: 'StyleSheet' }) // eslint-disable-line no-eval
+      return { cssIsDisabled, eventData, tagsRemoved: !document.querySelector('style') && !document.querySelector('link') }
+    }, addFailingStylesheet.toString())
+    expect(result.cssIsDisabled).toBe(false) // initially, css is not disabled
+    expect(result.eventData).toBe(stylesheetFailedMessage)
+    expect(result.tagsRemoved).toBe(true)
+  })
+
+  test('should ignore alternate stylesheets failing to load, but not print stylesheets', async ({ page }) => {
+    await page.goto('/test/linkTagLoads.html')
+    const result = await page.evaluate(async (addFailing) => {
+      const add = eval(addFailing) // eslint-disable-line no-eval
+      const alternate = { rel: 'alternate stylesheet', title: 'Alternate' }
+      let events = 0
+      window.addEventListener('cssDisabled', () => { events++ })
+      await add(document.head, 'alternate-before.css', alternate) // fails before the module is called, so the inline script must ignore it
+      const cssIsDisabled = window.checkIfCssIsDisabled()
+      await add(document.head, 'alternate-after.css', alternate) // fails after the module is called, so the module must ignore it
+      const afterAlternates = { cssIsDisabled, events, linkTagError: !!window.linkTagError, stylesheetKept: !!document.getElementById('linktag') }
+
+      // loading CSS with media="print" and switching it to "all" once it loads is a common way to load it asynchronously, so a print stylesheet still counts
+      await add(document.head, 'print.css', { media: 'print' })
+      return { ...afterAlternates, eventsAfterPrint: events, stylesheetKeptAfterPrint: !!document.getElementById('linktag') }
+    }, addFailingStylesheet.toString())
+    expect(result.cssIsDisabled).toBe(false)
+    expect(result.events).toBe(0)
+    expect(result.linkTagError).toBe(false)
+    expect(result.stylesheetKept).toBe(true)
+    expect(result.eventsAfterPrint).toBe(1)
+    expect(result.stylesheetKeptAfterPrint).toBe(false)
   })
 
   test('should detect <link> tag doesn\'t load after the JS loads', async ({ page }) => {
@@ -298,6 +367,29 @@ test.describe('check-if-css-is-disabled', () => {
     expect(events).toBe(1)
   })
 
+  test('should leave an earlier setup in place when called again just to check the status', async ({ page }) => {
+    await page.goto('/test/linkTagLoads.html')
+    const result = await page.evaluate(async (addFailing) => {
+      let events = 0
+      let detail
+      window.addEventListener('cssDisabled', (event) => {
+        events++
+        detail = event.detail
+      })
+      window.checkIfCssIsDisabled({ snapshot: true }) // the app's setup: remove the CSS if a stylesheet fails, and keep a snapshot
+      const statusBeforeFailure = window.checkIfCssIsDisabled({ justCheck: true }) // a later check on the CSS
+      await eval(addFailing)() // eslint-disable-line no-eval
+      const tagsRemoved = !document.querySelector('style') && !document.querySelector('link')
+      const statusAfterFailure = window.checkIfCssIsDisabled({ justCheck: true })
+      return { statusBeforeFailure, restore: typeof detail?.restoreInitialMarkup, tagsRemoved, statusAfterFailure, events }
+    }, addFailingStylesheet.toString())
+    expect(result.statusBeforeFailure).toBe(false)
+    expect(result.restore).toBe('function') // the snapshot survived the status check
+    expect(result.tagsRemoved).toBe(true) // and so did removing the CSS
+    expect(result.statusAfterFailure).toBe(true)
+    expect(result.events).toBe(1) // checking the status again does not emit the event a second time
+  })
+
   test('should work when called before the <body> exists, but refuse to take a snapshot', async ({ page }) => {
     await page.goto('/test/calledFromHead.html')
     const result = await page.evaluate(() => ({ result: window.result, snapshotError: window.snapshotError }))
@@ -349,6 +441,30 @@ test.describe('check-if-css-is-disabled', () => {
     expect(result.listenerFired).toBe(0) // listeners die with the nodes they were bound to
     expect(result.secondCall).toBe(true)
     expect(result.textAfterSecond).toBe('hello')
+  })
+
+  test('should not bring back stylesheets the module removed when restoring the initial markup', async ({ page }) => {
+    await page.goto('/test/linkTagLoads.html')
+    const result = await page.evaluate(async (addFailing) => {
+      // stylesheets in the <body>, as some pages serve them; one of them is exempted from removal
+      document.body.insertAdjacentHTML('afterbegin', '<style id="removedstyle">p { color: rgb(255, 0, 0) }</style><style id="exemptedstyle">p { font-style: italic }</style>')
+      let restored
+      window.addEventListener('cssDisabled', (event) => {
+        restored = event.detail.restoreInitialMarkup()
+      })
+      window.checkIfCssIsDisabled({ snapshot: true, exemptedIds: ['exemptedstyle'] }) // the snapshot includes both <style> tags
+      await eval(addFailing)() // eslint-disable-line no-eval
+      return {
+        restored,
+        removedStyleBack: !!document.getElementById('removedstyle'),
+        exemptedStyleKept: !!document.getElementById('exemptedstyle'),
+        text: document.querySelector('p').textContent
+      }
+    }, addFailingStylesheet.toString())
+    expect(result.restored).toBe(true)
+    expect(result.removedStyleBack).toBe(false)
+    expect(result.exemptedStyleKept).toBe(true)
+    expect(result.text).toBe('hello') // the rest of the markup came back
   })
 
   test('should not expose restoreInitialMarkup when the snapshot flag is not set', async ({ page }) => {
