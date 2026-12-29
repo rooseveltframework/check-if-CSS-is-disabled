@@ -52,7 +52,7 @@
     "standard": "17.1.2",
     "terser-webpack-plugin": "5.6.1",
     "webpack": "5.114.1",
-    "webpack-cli": "7.3.3"
+    "webpack-cli": "7.3.4"
   },
   "standard": {
     "ignore": [
